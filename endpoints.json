@@ -1,0 +1,3 @@
+[
+  {"method": "GET", "path": "/api/lang", "label": "Language", "description": "Language of the visitor and its texts.", "expect_status": 200}
+]
