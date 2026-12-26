@@ -5,6 +5,7 @@
 //	lang := langapi.New(langapi.Config{Router: r, Files: files})
 //	err := lang.Init()      // before the other routes
 //	lang.T(c, "hello", "name", "Dara")
+//	lang.Pages(r, func(lang string, r gin.IRouter) error { return shopui.New(shopui.Config{Router: r, Lang: lang}).Init() })
 //	lang.N(c, "guests", 3) // {"guests": {"one": "{n} guest", "other": "{n} guests"}}
 //
 // Routes: GET POST /api/lang
@@ -268,6 +269,37 @@ func (m *Module) Dir(c *gin.Context) string {
 
 // Languages [Public]: returns the languages for a menu.
 func (m *Module) Languages() []Language { return slices.Clone(m.now.Load().languages) }
+
+// Pages [Public]: mounts pages that know one language only, once for each language; each visitor gets the own ones. Routes with middleware of their own do not work here.
+func (m *Module) Pages(r gin.IRouter, mount func(lang string, r gin.IRouter) error) error {
+	base := ""
+	if group, ok := r.(interface{ BasePath() string }); ok {
+		base = strings.TrimRight(group.BasePath(), "/")
+	}
+	type route struct{ method, path string }
+	pages := map[route]map[string]gin.HandlerFunc{}
+	var order []route
+	for _, l := range m.Languages() {
+		own := gin.New()
+		if err := mount(l.Code, own.Group(base)); err != nil {
+			return fmt.Errorf("lang-api: %s: %w", l.Code, err)
+		}
+		for _, info := range own.Routes() {
+			at := route{info.Method, strings.TrimPrefix(info.Path, base)}
+			if pages[at] == nil {
+				pages[at], order = map[string]gin.HandlerFunc{}, append(order, at)
+			}
+			pages[at][l.Code] = info.HandlerFunc
+		}
+	}
+	for _, at := range order {
+		if len(pages[at]) != len(m.Languages()) {
+			return fmt.Errorf("lang-api: %s %s is not in every language", at.method, at.path)
+		}
+		r.Handle(at.method, at.path, func(c *gin.Context) { pages[at][m.Lang(c)](c) })
+	}
+	return nil
+}
 
 // T [Public]: returns a text in the language of the request.
 func (m *Module) T(c *gin.Context, key string, vars ...string) string {

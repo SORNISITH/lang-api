@@ -151,3 +151,30 @@ func TestModern(t *testing.T) {
 		t.Error("a language without a file")
 	}
 }
+
+func TestPages(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	m := New(Config{Router: r, Files: fstest.MapFS{"en.json": {Data: []byte(`{}`)}, "zh.json": {Data: []byte(`{}`)}}})
+	if err := m.Init(); err != nil {
+		t.Fatal(err)
+	}
+	group := r.Group("/app", func(c *gin.Context) { c.Header("X-Group", "yes") })
+	if err := m.Pages(group, func(lang string, r gin.IRouter) error {
+		base := r.(*gin.RouterGroup).BasePath()
+		r.GET("/p/:id", func(c *gin.Context) { c.String(200, lang+" "+base+" "+c.Param("id")) })
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for accept, want := range map[string]string{"zh-CN,zh;q=0.9": "zh /app 7", "fr": "en /app 7"} {
+		w, req := httptest.NewRecorder(), httptest.NewRequest("GET", "/app/p/7", nil)
+		req.Header.Set("Accept-Language", accept)
+		if r.ServeHTTP(w, req); w.Body.String() != want || w.Header().Get("X-Group") != "yes" {
+			t.Errorf("%s: %q, want %q", accept, w.Body, want)
+		}
+	}
+	if err := m.Pages(r, func(lang string, r gin.IRouter) error { r.GET("/"+lang, func(*gin.Context) {}); return nil }); err == nil {
+		t.Error("a page in one language only")
+	}
+}

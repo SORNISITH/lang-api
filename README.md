@@ -177,6 +177,7 @@ lang.Count(user.Lang, "guests", 3)
 - `langapi.New(config Config) *Module`, `(m *Module) Init() error`
 - `T(c, key, vars ...string) string`: text for this visitor
 - `N(c, key, n, vars ...string) string`: text for a number, with the plural rules of the language
+- `Pages(r, func(lang string, r gin.IRouter) error) error`: mounts pages that know one language only, once for each language; not for routes with middleware of their own
 - `Text(lang, key, vars ...string) string`, `Count(lang, key, n, vars ...string) string`: for a mail or a job
 - `Texts(lang) map[string]string`: all texts, for a page
 - `Lang(c) string`, `Dir(c) string`: `"km"`, `"ltr"` or `"rtl"`
