@@ -75,97 +75,31 @@ c.HTML(200, "page.html", gin.H{"Lang": lang.Lang(c), "Dir": lang.Dir(c), "Langua
 
 ## Examples
 
-All four ways work together in one app:
+Language in the address, with `Param: "lang"`:
 
 ```go
-package main
-
-import (
-	"log"
-	"os"
-
-	langapi "github.com/SORNISITH/lang-api"
-	"github.com/gin-gonic/gin"
-)
-
-func main() {
-	r := gin.Default()
-	lang := langapi.New(langapi.Config{Router: r, Files: os.DirFS("locales"), Languages: []string{"en", "km"}, Param: "lang"})
-	if err := lang.Init(); err != nil { // before the other routes
-		log.Fatal(err)
-	}
-	shop := func(c *gin.Context) { c.String(200, lang.T(c, "hello", "name", "Dara")) }
-	r.GET("/shop", shop)       // query, cookie, browser
-	r.GET("/:lang/shop", shop) // route
-	log.Fatal(r.Run(":8080"))
-}
-```
-
-### 1. Route
-
-```bash
-curl localhost:8080/km/shop # សួស្តី Dara
-curl localhost:8080/en/shop # Hello Dara
-curl -i localhost:8080/xx/shop # 404
-```
-
-```go
-// many pages: one group
 pages := r.Group("/:lang")
 pages.GET("/shop", shop)
-pages.GET("/about", about)
-
-// "/" sends the visitor to the own language
-r.GET("/", func(c *gin.Context) { c.Redirect(302, "/"+lang.Lang(c)+"/shop") })
+r.GET("/", func(c *gin.Context) { c.Redirect(302, "/"+lang.Lang(c)+"/shop") }) // to the own language
 ```
 
 ```html
-<!-- menu, and the same page in other languages for search engines -->
-{{range .Languages}}<a href="/{{.Code}}/shop">{{.Name}}</a>{{end}}
+<!-- the same page in other languages, for search engines -->
 {{range .Languages}}<link rel="alternate" hreflang="{{.Code}}" href="https://example.com/{{.Code}}/shop">{{end}}
 ```
 
-### 2. Query
-
-```bash
-curl "localhost:8080/shop?lang=km" # សួស្តី Dara, also saves the cookie
-```
-
-```html
-{{range .Languages}}<a href="?lang={{.Code}}">{{.Name}}</a>{{end}}
-```
-
-### 3. Cookie
-
-```bash
-curl --cookie "lang=km" localhost:8080/shop # សួស្តី Dara
-```
+In JavaScript:
 
 ```js
-// a button that changes the language without ?lang= in the address
+const { lang, dir, texts } = await (await fetch('/api/lang')).json();
+title.textContent = texts['cart.title'];
+
+// a button that changes the language
 await fetch('/api/lang', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: 'km' }) });
 location.reload();
 ```
 
-### 4. Automatic
-
-```bash
-curl -H "Accept-Language: km-KH,km;q=0.9" localhost:8080/shop # សួស្តី Dara
-curl -H "Accept-Language: ja" localhost:8080/shop             # Hello Dara: no Japanese file, so Default
-```
-
-- Nothing to write: phones and browsers send the language of their settings.
-
-### In JavaScript
-
-```js
-const { lang, dir, texts } = await (await fetch('/api/lang')).json();
-document.documentElement.lang = lang;
-document.documentElement.dir = dir;
-title.textContent = texts['cart.title'];
-```
-
-### In a mail or a job
+In a mail or a job:
 
 ```go
 lang.Text(user.Lang, "hello", "name", user.Name)
