@@ -3,6 +3,7 @@ module github.com/SORNISITH/lang-api
 go 1.27.5
 
 require (
+	github.com/SORNISITH/theme-ui v0.3.0
 	github.com/gin-gonic/gin v1.12.0
 	golang.org/x/text v0.45.0
 )
