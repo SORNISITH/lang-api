@@ -1,5 +1,7 @@
 # lang-api: Khmer, English and other languages for Gin
 
+**[Example](https://sornisith.github.io/example/lang-api)**
+
 Shows texts in the language of the visitor. The language comes from the route, the link, the cookie or the browser. A new language is one new JSON file. Texts can have groups and plural forms, and languages from right to left work too.
 
 ## Configuration
